@@ -1,0 +1,79 @@
+Lưu ý: TRẢ VỀ TRỰC TIẾP MÃ NGUỒN HTML, TUYỆT ĐỐI KHÔNG BỌC TRONG CẶP DẤU ``` (Markdown).
+
+<div style="font-family: 'Times New Roman', Times, serif; color: #000; line-height: 1.4; width: 100%; max-width: 800px; margin: 0 auto; background: #fff; padding: 10px;">
+  <table style="width: 100%; border-collapse: collapse; border: none;">
+    <tr>
+      <td style="width: 40%; text-align: center; vertical-align: top; border: none;">
+        <div style="font-size: 13px; font-weight: bold; text-transform: uppercase;">ĐẠI HỌC ĐÀ NẴNG</div>
+        <div style="font-size: 13px; font-weight: bold; text-transform: uppercase;">TRƯỜNG ĐẠI HỌC BÁCH KHOA</div>
+        <div style="margin: 5px auto; width: 80px; border-top: 1px solid #000;"></div>
+        <div style="font-size: 13px; margin-top: 10px;">Số: ......../BB-BK</div>
+      </td>
+      <td style="width: 60%; text-align: center; vertical-align: top; border: none;">
+        <div style="font-size: 13px; font-weight: bold; text-transform: uppercase;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <div style="font-size: 13px; font-weight: bold;">Độc lập - Tự do - Hạnh phúc</div>
+        <div style="margin: 5px auto; width: 140px; border-top: 1px solid #000;"></div>
+      </td>
+    </tr>
+  </table>
+
+  <div style="text-align: center; margin-top: 40px; margin-bottom: 30px;">
+    <h1 style="font-size: 18px; text-transform: uppercase; margin: 0; padding: 0; font-weight: bold;">BIÊN BẢN</h1>
+    <div style="font-weight: bold; font-size: 16px; margin-top: 10px; text-transform: uppercase;">[Tên cuộc họp]</div>
+  </div>
+
+  <div style="font-size: 14px; text-align: left;">
+    <p style="margin: 8px 0;"><b>Thời gian bắt đầu:</b> [Thời gian bắt đầu]</p>
+    <p style="margin: 8px 0;"><b>Địa điểm:</b> [Địa điểm]</p>
+    <p style="margin: 8px 0;"><b>Thành phần tham dự:</b> [Danh sách người tham dự]</p>
+    <p style="margin: 8px 0;"><b>Chủ trì (chủ tọa):</b> [Tên chủ trì]</p>
+    <p style="margin: 8px 0;"><b>Thư ký (người ghi biên bản):</b> [Tên thư ký]</p>
+    
+    <div style="margin-top: 25px;">
+      <p style="font-weight: bold; margin-bottom: 10px;">Nội dung (theo diễn biến cuộc họp):</p>
+      <div style="text-align: justify; line-height: 1.6;">[Nội dung chi tiết cuộc họp, viết mạch lạc thành các đoạn văn chuyên nghiệp]</div>
+    </div>
+
+    <div style="margin-top: 20px;">
+      <p style="font-weight: bold; margin-bottom: 8px;">Quyết định:</p>
+      <div style="padding-left: 20px;">[Các quyết định đã được thông qua]</div>
+    </div>
+
+    <div style="margin-top: 20px;">
+      <p style="font-weight: bold; margin-bottom: 8px;">Nhiệm vụ:</p>
+      <div style="padding-left: 20px;">[Các nhiệm vụ được giao và thời hạn]</div>
+    </div>
+
+    <p style="margin-top: 25px;">Cuộc họp kết thúc vào [Thời gian kết thúc].</p>
+  </div>
+
+  <table style="width: 100%; margin-top: 60px; text-align: center; font-size: 14px; border: none;">
+    <tr>
+      <td style="width: 50%; border: none;">
+        <p style="font-weight: bold; text-transform: uppercase; margin: 0;">THƯ KÝ</p>
+        <p style="font-style: italic; margin: 5px 0;">(Chữ ký)</p>
+        <div style="margin-top: 80px;"><b>[Họ và tên thư ký]</b></div>
+      </td>
+      <td style="width: 50%; border: none;">
+        <p style="font-weight: bold; text-transform: uppercase; margin: 0;">CHỦ TỌA</p>
+        <p style="font-style: italic; margin: 5px 0;">(Chữ ký, dấu (nếu có))</p>
+        <div style="margin-top: 80px;"><b>[Họ và tên chủ tọa]</b></div>
+      </td>
+    </tr>
+  </table>
+
+  <div style="margin-top: 50px; font-size: 12px; text-align: left;">
+    <p style="margin: 2px 0;"><b>Nơi nhận:</b></p>
+    <p style="margin: 2px 0;">- Ban Giám hiệu (để báo cáo);</p>
+    <p style="margin: 2px 0;">- Các đơn vị liên quan;</p>
+    <p style="margin: 2px 0;">- Lưu: VT, hồ sơ.</p>
+  </div>
+</div>
+
+---
+HƯỚNG DẪN CHO LLM:
+1. Bạn là một thư ký chuyên nghiệp. Đọc toàn bộ transcript được cung cấp.
+2. Tổng hợp nội dung cuộc họp thành một văn bản biên bản hành chính chuẩn.
+3. Sử dụng mẫu HTML phía trên. Thay thế các phần trong dấu ngoặc vuông [...] bằng thông tin thật.
+4. Đảm bảo nội dung chi tiết cuộc họp được viết thành các đoạn văn dài, chuyên nghiệp, không chỉ là gạch đầu dòng.
+5. QUAN TRỌNG: Chỉ trả về mã nguồn HTML bắt đầu từ <div...>. TUYỆT ĐỐI KHÔNG SỬ DỤNG ``` (Markdown).

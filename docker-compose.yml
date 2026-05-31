@@ -1,0 +1,124 @@
+version: '3.8'
+
+services:
+  # === PostgreSQL Database ===
+  postgres:
+    image: postgres:15-alpine
+    container_name: meetingos-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-meetingos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meetingos_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-meetingos}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meetingos"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # === Redis (BullMQ Job Queue) ===
+  redis:
+    image: redis:7-alpine
+    container_name: meetingos-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # === Backend API Server ===
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: meetingos-api
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-meetingos}:${POSTGRES_PASSWORD:-meetingos_secret}@postgres:5432/${POSTGRES_DB:-meetingos}?schema=public
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      PORT: 3001
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      WHISPER_API_URL: http://ai-worker:8000
+      PYANNOTE_API_URL: http://ai-worker:8001
+      OLLAMA_API_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      UPLOAD_DIR: /app/uploads
+      ZERO_RETENTION_ENABLED: ${ZERO_RETENTION_ENABLED:-true}
+      ZERO_RETENTION_TTL: ${ZERO_RETENTION_TTL:-0}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:3001}
+    volumes:
+      - upload_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # === Frontend (React + Vite) ===
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: meetingos-web
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  # === AI Worker (Python: faster-whisper + pyannote) ===
+  ai-worker:
+    build:
+      context: ./ai-worker
+      dockerfile: Dockerfile
+    container_name: meetingos-ai
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    environment:
+      HF_AUTH_TOKEN: ${HF_AUTH_TOKEN}
+      WHISPER_MODEL: large-v3
+      DEVICE: cpu
+    volumes:
+      - ai_models:/app/models
+      - upload_data:/app/uploads
+    # Cần GPU? Uncomment phần dưới:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # === Ollama LLM Server ===
+  ollama:
+    image: ollama/ollama:latest
+    container_name: meetingos-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  postgres_data:
+  redis_data:
+  upload_data:
+  ai_models:
+  ollama_data:

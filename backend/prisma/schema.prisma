@@ -1,0 +1,274 @@
+// Prisma Schema cho MeetingOS
+// Database: PostgreSQL
+// Mô hình dữ liệu theo Master Prompt
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUM DEFINITIONS
+// ==========================================
+
+enum UserRole {
+  ADMIN
+  SECRETARIAT
+  LEADER
+  DELEGATE
+  GUEST
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum AttendeeRole {
+  CHAIR
+  SECRETARY
+  MEMBER
+  GUEST
+}
+
+enum RecordingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum FailedStep {
+  vad
+  diarization
+  stt
+  postprocess
+}
+
+enum MinutesStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ==========================================
+// USER — Người dùng hệ thống
+// ==========================================
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(DELEGATE)
+  isActive     Boolean  @default(true) @map("is_active")
+  department   String?
+  phone        String?
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Quan hệ
+  createdMeetings  Meeting[]          @relation("MeetingCreator")
+  attendances      MeetingAttendee[]
+  presentedItems   AgendaItem[]       @relation("AgendaPresenter")
+  approvals        MinutesApproval[]
+  auditLogs        AuditLog[]
+
+  // Refresh tokens
+  refreshTokens    RefreshToken[]
+
+  @@map("users")
+}
+
+// ==========================================
+// REFRESH TOKEN — Quản lý phiên đăng nhập
+// ==========================================
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  revoked   Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ==========================================
+// MEETING — Cuộc họp
+// ==========================================
+model Meeting {
+  id          String        @id @default(uuid())
+  title       String
+  type        String?       // Loại họp: thường kỳ, đột xuất, HĐQT...
+  scheduledAt DateTime      @map("scheduled_at")
+  endAt       DateTime?     @map("end_at")
+  location    String?
+  roomNumber  String?       @map("room_number")
+  status      MeetingStatus @default(SCHEDULED)
+  description String?       @db.Text
+  createdById String        @map("created_by_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  // Quan hệ
+  createdBy   User              @relation("MeetingCreator", fields: [createdById], references: [id])
+  attendees   MeetingAttendee[]
+  agendaItems AgendaItem[]
+  recordings  Recording[]
+  minutes     MinutesDraft?
+
+  @@map("meetings")
+}
+
+// ==========================================
+// MEETING ATTENDEE — Thành viên tham dự
+// ==========================================
+model MeetingAttendee {
+  id           String       @id @default(uuid())
+  meetingId    String       @map("meeting_id")
+  userId       String?      @map("user_id")
+  externalName String?      @map("external_name") // Tên của khách mời ngoài hệ thống
+  role         AttendeeRole @default(MEMBER)
+  isRequired   Boolean      @default(true) @map("is_required")
+  attended     Boolean?     // null = chưa điểm danh
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id])
+
+  // Chú ý: bỏ @@unique([meetingId, userId]) vì userId có thể null cho nhiều khách mời
+
+  @@map("meeting_attendees")
+}
+
+// ==========================================
+// AGENDA ITEM — Mục chương trình họp
+// ==========================================
+model AgendaItem {
+  id          String  @id @default(uuid())
+  meetingId   String  @map("meeting_id")
+  order       Int
+  title       String
+  duration    Int?    // Thời lượng dự kiến (phút)
+  presenterId String? @map("presenter_id")
+
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  presenter User?   @relation("AgendaPresenter", fields: [presenterId], references: [id])
+
+  @@map("agenda_items")
+}
+
+// ==========================================
+// RECORDING — Bản ghi âm cuộc họp
+// ==========================================
+model Recording {
+  id              String          @id @default(uuid())
+  meetingId       String          @map("meeting_id")
+  title           String?         // Tên hiển thị của bản ghi âm
+  storageKey      String?         @map("storage_key")    // Đường dẫn file
+  fileSizeMb      Float?          @map("file_size_mb")
+  durationSeconds Int?            @map("duration_seconds")
+  status          RecordingStatus @default(PENDING)
+  failedStep      FailedStep?     @map("failed_step")
+  wer             Float?          // Word Error Rate
+  retryCount      Int             @default(0) @map("retry_count")
+  fileDeletedAt   DateTime?       @map("file_deleted_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+
+  // Quan hệ
+  meeting    Meeting            @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  segments   TranscriptSegment[]
+
+  @@map("recordings")
+}
+
+// ==========================================
+// TRANSCRIPT SEGMENT — Đoạn văn bản phiên âm
+// ==========================================
+model TranscriptSegment {
+  id           String  @id @default(uuid())
+  recordingId  String  @map("recording_id")
+  speakerLabel String  @map("speaker_label")  // "SPEAKER_00"
+  speakerName  String? @map("speaker_name")   // Tên thật sau khi map
+  startSeconds Float   @map("start_seconds")
+  endSeconds   Float   @map("end_seconds")
+  text         String  @db.Text
+  confidence   Float?
+
+  recording Recording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+
+  @@map("transcript_segments")
+}
+
+// ==========================================
+// MINUTES DRAFT — Bản thảo biên bản
+// ==========================================
+model MinutesDraft {
+  id             String        @id @default(uuid())
+  meetingId      String        @unique @map("meeting_id")
+  contentJson    Json?         @map("content_json")     // Rich text content
+  aiSummary      String?       @map("ai_summary") @db.Text
+  aiDecisions    Json?         @map("ai_decisions")     // JSON array quyết định
+  aiActionItems  Json?         @map("ai_action_items")  // JSON array nhiệm vụ
+  status         MinutesStatus @default(DRAFT)
+  version        Int           @default(1)
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  // Quan hệ
+  meeting   Meeting           @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  approvals MinutesApproval[]
+
+  @@map("minutes_drafts")
+}
+
+// ==========================================
+// MINUTES APPROVAL — Phê duyệt biên bản
+// ==========================================
+model MinutesApproval {
+  id            String         @id @default(uuid())
+  minutesId     String         @map("minutes_id")
+  approverId    String         @map("approver_id")
+  order         Int            @default(1)
+  status        ApprovalStatus @default(PENDING)
+  signatureData String?        @map("signature_data") @db.Text // base64 chữ ký
+  comment       String?        @db.Text
+  approvedAt    DateTime?      @map("approved_at")
+
+  minutes  MinutesDraft @relation(fields: [minutesId], references: [id], onDelete: Cascade)
+  approver User         @relation(fields: [approverId], references: [id])
+
+  @@map("minutes_approvals")
+}
+
+// ==========================================
+// AUDIT LOG — Nhật ký hệ thống
+// ==========================================
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String   // create, update, delete, approve, reject...
+  targetType String   @map("target_type") // Meeting, Recording, Minutes...
+  targetId   String?  @map("target_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
